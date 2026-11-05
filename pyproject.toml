@@ -2,10 +2,16 @@
 name = "catan"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["catan-core"]
 
 [tool.uv]
 package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+catan-core = { workspace = true }
 
 [dependency-groups]
 dev = [

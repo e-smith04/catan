@@ -1,0 +1,14 @@
+[project]
+name = "catan-core"
+version = "0.1.0"
+description = "A Python framework for playing Settlers of Catan."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/catan"]

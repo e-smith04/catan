@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "A Python framework for playing Settlers of Catan."
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.11.2",
+]
 
 [build-system]
 requires = ["hatchling"]

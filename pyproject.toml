@@ -2,7 +2,9 @@
 name = "catan"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = ["catan-core"]
+dependencies = [
+    "catan-core",
+]
 
 [tool.uv]
 package = false
@@ -15,7 +17,11 @@ catan-core = { workspace = true }
 
 [dependency-groups]
 dev = [
+    "ipykernel>=7.4.0",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
     "ty>=0.0.98",
 ]
+
+[tool.ty.environment]
+python = ".venv"

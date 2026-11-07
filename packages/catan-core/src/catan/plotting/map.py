@@ -5,8 +5,7 @@ from catan.layout import Point, edge_midpoint, hex_center, vertex_position
 from catan.map import Map
 from catan.plotting import colors
 from catan.plotting.common import (
-    PORT_LINE_LAYER,
-    TOKEN_LAYER,
+    Layer,
     hexagon,
     label_hexes,
     points_per_unit,
@@ -50,7 +49,7 @@ def plot_map(map: Map, ax: Axes | None = None, *, labels: bool = True) -> Axes:
                 color=colors.INK,
                 linewidth=0.1 * unit,
                 solid_capstyle="round",
-                zorder=PORT_LINE_LAYER,
+                zorder=Layer.PORT_LINE,
             )
         # A 2:1 port wears its resource's color as a ring.
         ring, ring_width = (
@@ -65,7 +64,7 @@ def plot_map(map: Map, ax: Axes | None = None, *, labels: bool = True) -> Axes:
                 facecolor=colors.DISC_FILL,
                 edgecolor=ring,
                 linewidth=ring_width,
-                zorder=TOKEN_LAYER,
+                zorder=Layer.TOKEN,
             )
         )
         text(ax, badge, f"{port.ratio}:1", 0.24 * unit, colors.INK, bold=True)
@@ -79,7 +78,7 @@ def plot_map(map: Map, ax: Axes | None = None, *, labels: bool = True) -> Axes:
                 facecolor=colors.DISC_FILL,
                 edgecolor=colors.INK,
                 linewidth=0.02 * unit,
-                zorder=TOKEN_LAYER,
+                zorder=Layer.TOKEN,
             )
         )
         ink = colors.RED_INK if number in _RED_NUMBERS else colors.INK

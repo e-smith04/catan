@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from catan.board import Board
 from catan.enums import BuildingType, Color, DevelopmentCard, Resource
-from catan.game.actions import Action, OfferTrade
+from catan.game.actions import Action, ChanceOutcome, OfferTrade
 from catan.game.phase import Phase
 from catan.game.player import Player
 from catan.grid import Vertex
@@ -28,15 +28,21 @@ class GameState:
         variant: Map pieces, rules and handlers being played.
         board: Map and pieces.
         players: Players in turn order.
-        rng: Source of randomness for dice, the deck and steals.
+        chance_seed: Seed all chance draws from: the chance after each type of
+            action gets its own stream from it, so one never shifts another.
+        chance_rngs: The stream for each type of action whose chance has been
+            drawn so far, by the type's name.
         supply: Resource cards not held by anyone.
-        deck: Development cards left, drawn from the end.
+        deck: Development cards left of each type, in no order: chance picks
+            one as each is drawn.
         phase: What the game is waiting for.
         current_index: Index of the current player: into players, or into
             `setup_order` during setup.
         setup_vertex: The starting settlement still waiting for its road.
         resume_phase: Phase to return to after moving the robber or building
             free roads.
+        awaiting_chance: The action waiting for chance to finish it, such as a
+            roll waiting for the dice.
         must_discard: Cards each player still owes after the robber roll.
         trade_offer: The current player's open trade offer, if any.
         trade_responses: Whether each player who has answered the open trade
@@ -47,19 +53,20 @@ class GameState:
         longest_route_holder: Who holds the Longest Route.
         largest_army_holder: Who holds the Largest Army.
         winner: The winner, once the game is over.
-        log: Actions applied so far, with random outcomes filled in.
+        log: Actions and chance outcomes applied so far, in order.
     """
 
     variant: Variant
     board: Board
     players: tuple[Player, ...]
-    rng: random.Random
+    chance_seed: int
     supply: Counter[Resource]
-    deck: list[DevelopmentCard]
+    deck: Counter[DevelopmentCard]
     phase: Phase = Phase.SETUP
     current_index: int = 0
     setup_vertex: Vertex | None = None
     resume_phase: Phase = Phase.ACTION
+    awaiting_chance: Action | None = None
     must_discard: dict[Color, int] = field(default_factory=dict)
     trade_offer: OfferTrade | None = None
     trade_responses: dict[Color, bool] = field(default_factory=dict)
@@ -68,7 +75,8 @@ class GameState:
     longest_route_holder: Color | None = None
     largest_army_holder: Color | None = None
     winner: Color | None = None
-    log: list[Action] = field(default_factory=list)
+    log: list[Action | ChanceOutcome] = field(default_factory=list)
+    chance_rngs: dict[str, random.Random] = field(default_factory=dict)
 
     @property
     def rules(self) -> Rules:
@@ -91,16 +99,29 @@ class GameState:
             return self.player(self.setup_order[self.current_index])
         return self.players[self.current_index]
 
+    def chance_rng(self, action_type: type[Action]) -> random.Random:
+        """Return the random stream for the chance that finishes action_type.
+
+        Each stream is made from `chance_seed` and action_type's name alone,
+        such as `Roll` for the dice, so it gives the same results in the same
+        order however the other streams are used.
+        """
+        name = action_type.__name__
+        if name not in self.chance_rngs:
+            self.chance_rngs[name] = random.Random(f"{self.chance_seed}/{name}")
+        return self.chance_rngs[name]
+
     def waiting_for(self) -> tuple[Color, ...]:
         """Return the players the game is waiting on, in turn order.
 
         Usually that is just the current player. After the robber roll it is
         everyone who still owes a discard. During a trade offer it is the
         players yet to answer, and the one who made the offer, who may confirm
-        or withdraw it at any time. Once the game is over it is nobody.
+        or withdraw it at any time. While chance decides something, and once
+        the game is over, it is nobody.
         """
         match self.phase:
-            case Phase.GAME_OVER:
+            case Phase.GAME_OVER | Phase.CHANCE:
                 waiting: set[Color] = set()
             case Phase.DISCARD:
                 waiting = set(self.must_discard)

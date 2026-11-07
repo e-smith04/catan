@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
+from fractions import Fraction
 from itertools import combinations_with_replacement
 from typing import TYPE_CHECKING
 
 from catan.enums import Color
-from catan.game.actions import ActivateRobber, Discard
+from catan.game.actions import ActivateRobber, ChanceOutcome, Discard, StolenCard
 from catan.game.handlers.errors import WAITING_FOR
 from catan.game.handlers.handler import Handler
 from catan.game.phase import Phase
@@ -42,18 +43,21 @@ class DiscardHandler(Handler[Discard]):
             return f"{color} doesn't hold those cards"
         return None
 
-    def apply(self, state: GameState, action: Discard) -> Discard:
+    def apply(self, state: GameState, action: Discard) -> None:
         cards = Counter(action.cards)
         state.player(action.player).hand.subtract(cards)
         state.supply.update(cards)
         del state.must_discard[action.player]
         if not state.must_discard:
             state.phase = Phase.ACTIVATE_ROBBER
-        return action
 
 
 class ActivateRobberHandler(Handler[ActivateRobber]):
-    """Activate the robber: move it, then steal a card from a player beside it."""
+    """Activate the robber: move it, then steal a card from a player beside it.
+
+    Chance decides the card: each card in the victim's hand is equally likely
+    to be taken.
+    """
 
     def candidates(self, state: GameState) -> Iterator[ActivateRobber]:
         if state.phase is not Phase.ACTIVATE_ROBBER:
@@ -67,7 +71,7 @@ class ActivateRobberHandler(Handler[ActivateRobber]):
     def error(self, state: GameState, action: ActivateRobber) -> str | None:
         if state.phase is not Phase.ACTIVATE_ROBBER:
             return WAITING_FOR[state.phase]
-        hex, victim, card = action.hex, action.victim, action.card
+        hex, victim = action.hex, action.victim
         if hex not in state.board.robber_spots():
             return f"the robber can't move to {hex}"
         targets = _victims(state, hex, action.player)
@@ -75,20 +79,32 @@ class ActivateRobberHandler(Handler[ActivateRobber]):
             return f"choose someone to rob from {sorted(targets)}"
         if victim is not None and victim not in targets:
             return f"{victim} can't be robbed there"
-        if card is not None and (victim is None or not state.player(victim).hand[card]):
-            return f"{victim} has no {card} to steal"
         return None
 
-    def apply(self, state: GameState, action: ActivateRobber) -> ActivateRobber:
+    def apply(self, state: GameState, action: ActivateRobber) -> None:
         state.board.move_robber(action.hex)
-        card = action.card
-        if action.victim is not None:
-            victim = state.player(action.victim)
-            card = card or state.rng.choice(sorted(victim.hand.elements()))
-            victim.hand[card] -= 1
-            state.player(action.player).hand[card] += 1
+        if action.victim is None:
+            state.phase = state.resume_phase
+        else:
+            state.awaiting_chance = action
+            state.phase = Phase.CHANCE
+
+    def outcomes(self, state: GameState) -> Iterator[tuple[StolenCard, Fraction]]:
+        assert isinstance(state.awaiting_chance, ActivateRobber)
+        assert state.awaiting_chance.victim is not None
+        hand = state.player(state.awaiting_chance.victim).hand
+        held = hand.total()
+        for card, n in sorted(hand.items()):
+            if n:
+                yield StolenCard(card), Fraction(n, held)
+
+    def resolve(self, state: GameState, outcome: ChanceOutcome) -> None:
+        assert isinstance(outcome, StolenCard) and outcome.card is not None
+        robbery = state.awaiting_chance
+        assert isinstance(robbery, ActivateRobber) and robbery.victim is not None
+        state.player(robbery.victim).hand[outcome.card] -= 1
+        state.player(robbery.player).hand[outcome.card] += 1
         state.phase = state.resume_phase
-        return ActivateRobber(action.player, action.hex, action.victim, card)
 
 
 def _victims(state: GameState, hex: Hex, thief: Color) -> set[Color]:

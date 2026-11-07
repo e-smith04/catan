@@ -50,19 +50,18 @@ class BuildSettlementHandler(Handler[BuildSettlement]):
             or spot_error(vertex in state.board.settlement_spots(color))
         )
 
-    def apply(self, state: GameState, action: BuildSettlement) -> BuildSettlement:
+    def apply(self, state: GameState, action: BuildSettlement) -> None:
         color, vertex = action.player, action.vertex
         if state.phase is Phase.SETUP:
             state.board.place_settlement(vertex, color, setup=True)
             state.setup_vertex = vertex
             if state.current_index >= len(state.players):
                 distribute(state, {color: starting_resources(state, vertex)})
-            return action
+            return
         pay(state, color, state.rules.settlement.cost)
         state.board.place_settlement(vertex, color)
         # A new settlement can cut through an opponent's road.
         _update_longest_route(state)
-        return action
 
 
 class BuildCityHandler(Handler[BuildCity]):
@@ -83,10 +82,9 @@ class BuildCityHandler(Handler[BuildCity]):
             or spot_error(action.vertex in state.board.city_spots(color))
         )
 
-    def apply(self, state: GameState, action: BuildCity) -> BuildCity:
+    def apply(self, state: GameState, action: BuildCity) -> None:
         pay(state, action.player, state.rules.city.cost)
         state.board.place_city(action.vertex, action.player)
-        return action
 
 
 class BuildRoadHandler(Handler[BuildRoad]):
@@ -119,7 +117,7 @@ class BuildRoadHandler(Handler[BuildRoad]):
             or spot_error(legal)
         )
 
-    def apply(self, state: GameState, action: BuildRoad) -> BuildRoad:
+    def apply(self, state: GameState, action: BuildRoad) -> None:
         color = action.player
         if state.phase is Phase.ACTION:
             pay(state, color, state.rules.road.cost)
@@ -135,7 +133,6 @@ class BuildRoadHandler(Handler[BuildRoad]):
         elif state.phase is Phase.ROAD_BUILDING:
             state.free_roads -= 1
             end_road_building_if_stuck(state)
-        return action
 
 
 def end_road_building_if_stuck(state: GameState) -> None:

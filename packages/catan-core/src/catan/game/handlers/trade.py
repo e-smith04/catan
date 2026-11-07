@@ -50,12 +50,11 @@ class TradeWithSupplyHandler(Handler[TradeWithSupply]):
             return f"the supply has no {take}"
         return None
 
-    def apply(self, state: GameState, action: TradeWithSupply) -> TradeWithSupply:
+    def apply(self, state: GameState, action: TradeWithSupply) -> None:
         color, give, take = action.player, action.give, action.take
         pay(state, color, {give: supply_ratio(state, color, give)})
         state.supply[take] -= 1
         state.player(color).hand[take] += 1
-        return action
 
 
 def supply_ratio(state: GameState, color: Color, resource: Resource) -> int:
@@ -95,11 +94,10 @@ class OfferTradeHandler(Handler[OfferTrade]):
             return f"{action.player} doesn't hold those cards"
         return None
 
-    def apply(self, state: GameState, action: OfferTrade) -> OfferTrade:
+    def apply(self, state: GameState, action: OfferTrade) -> None:
         state.trade_offer = action
         state.trade_responses = {}
         state.phase = Phase.TRADE
-        return action
 
 
 class AcceptTradeHandler(Handler[AcceptTrade]):
@@ -119,9 +117,8 @@ class AcceptTradeHandler(Handler[AcceptTrade]):
             return f"{action.player} doesn't hold the cards asked for"
         return None
 
-    def apply(self, state: GameState, action: AcceptTrade) -> AcceptTrade:
+    def apply(self, state: GameState, action: AcceptTrade) -> None:
         state.trade_responses[action.player] = True
-        return action
 
 
 class DeclineTradeHandler(Handler[DeclineTrade]):
@@ -136,9 +133,8 @@ class DeclineTradeHandler(Handler[DeclineTrade]):
     def error(self, state: GameState, action: DeclineTrade) -> str | None:
         return _answer_error(state, action.player)
 
-    def apply(self, state: GameState, action: DeclineTrade) -> DeclineTrade:
+    def apply(self, state: GameState, action: DeclineTrade) -> None:
         state.trade_responses[action.player] = False
-        return action
 
 
 class ConfirmTradeHandler(Handler[ConfirmTrade]):
@@ -162,7 +158,7 @@ class ConfirmTradeHandler(Handler[ConfirmTrade]):
             return f"{action.partner} hasn't accepted the offer"
         return None
 
-    def apply(self, state: GameState, action: ConfirmTrade) -> ConfirmTrade:
+    def apply(self, state: GameState, action: ConfirmTrade) -> None:
         offer = _open_offer(state)
         give, take = Counter(offer.give), Counter(offer.take)
         proposer, partner = state.player(offer.player), state.player(action.partner)
@@ -171,7 +167,6 @@ class ConfirmTradeHandler(Handler[ConfirmTrade]):
         partner.hand.subtract(take)
         proposer.hand.update(take)
         _close_offer(state)
-        return action
 
 
 class WithdrawTradeHandler(Handler[WithdrawTrade]):
@@ -184,9 +179,8 @@ class WithdrawTradeHandler(Handler[WithdrawTrade]):
     def error(self, state: GameState, action: WithdrawTrade) -> str | None:
         return _no_offer_error(state)
 
-    def apply(self, state: GameState, action: WithdrawTrade) -> WithdrawTrade:
+    def apply(self, state: GameState, action: WithdrawTrade) -> None:
         _close_offer(state)
-        return action
 
 
 def _open_offer(state: GameState) -> OfferTrade:

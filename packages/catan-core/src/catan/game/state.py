@@ -91,6 +91,26 @@ class GameState:
             return self.player(self.setup_order[self.current_index])
         return self.players[self.current_index]
 
+    def waiting_for(self) -> tuple[Color, ...]:
+        """Return the players the game is waiting on, in turn order.
+
+        Usually that is just the current player. After the robber roll it is
+        everyone who still owes a discard. During a trade offer it is the
+        players yet to answer, and the one who made the offer, who may confirm
+        or withdraw it at any time. Once the game is over it is nobody.
+        """
+        match self.phase:
+            case Phase.GAME_OVER:
+                waiting: set[Color] = set()
+            case Phase.DISCARD:
+                waiting = set(self.must_discard)
+            case Phase.TRADE:
+                # The offer's maker never answers it, so stays in this set.
+                waiting = {p.color for p in self.players} - set(self.trade_responses)
+            case _:
+                waiting = {self.current_player.color}
+        return tuple(p.color for p in self.players if p.color in waiting)
+
     def is_playing(self, color: Color) -> bool:
         """Return whether anyone is playing color."""
         return any(p.color == color for p in self.players)

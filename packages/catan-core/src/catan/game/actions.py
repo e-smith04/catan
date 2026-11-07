@@ -6,13 +6,10 @@ from catan.grid import Edge, Hex, Vertex
 
 @dataclass(frozen=True, slots=True)
 class Action:
-    """Something a player does; each kind of action is a subclass.
+    """Something a player chooses to do; each kind of action is a subclass.
 
-    Fields documented as random outcomes may be left as None for the game to
-    fill in when the action is applied; pass them to mirror a game played
-    with real dice and cards.
-    The game's log stores actions with every outcome filled, so replaying it
-    reproduces the game exactly.
+    Actions hold only the player's choices. What chance decides, such as the
+    dice, comes after as a `ChanceOutcome`.
 
     Attributes:
         player: Player taking the action.
@@ -23,14 +20,11 @@ class Action:
 
 @dataclass(frozen=True, slots=True)
 class Roll(Action):
-    """Roll the dice to start the turn.
+    """Roll the dice to start the turn; a `RolledDice` outcome follows.
 
     Attributes:
         player: Player rolling.
-        dice: Each die's value, or None to have the game roll.
     """
-
-    dice: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,14 +65,11 @@ class BuildCity(Action):
 
 @dataclass(frozen=True, slots=True)
 class BuildDevelopmentCard(Action):
-    """Build a development card, drawing the top card of the deck.
+    """Build a development card; a `DrawnCard` outcome follows.
 
     Attributes:
         player: Player building.
-        card: Card drawn, or None to draw from the game's shuffled deck.
     """
-
-    card: DevelopmentCard | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,16 +137,16 @@ class Discard(Action):
 class ActivateRobber(Action):
     """Activate the robber: move it to a new hex and steal from a player beside it.
 
+    With a victim, a `StolenCard` outcome follows.
+
     Attributes:
         player: Player moving the robber.
         hex: Where the robber goes.
         victim: Player robbed; required if anyone beside hex has cards.
-        card: Resource card stolen, or None to have the game pick at random.
     """
 
     hex: Hex
     victim: Color | None = None
-    card: Resource | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,3 +234,47 @@ class EndTurn(Action):
     Attributes:
         player: Player ending their turn.
     """
+
+
+@dataclass(frozen=True, slots=True)
+class ChanceOutcome:
+    """Something chance decides after an action; each kind is a subclass.
+
+    Outcomes belong to no player. By default the game samples them itself as
+    soon as they're due; otherwise they're applied like actions, such as to
+    record a roll made with real dice. See `Game.chance_outcomes`.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class RolledDice(ChanceOutcome):
+    """The dice rolled after `Roll`.
+
+    Attributes:
+        dice: Each die's value.
+    """
+
+    dice: tuple[int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class DrawnCard(ChanceOutcome):
+    """The development card drawn after `BuildDevelopmentCard`.
+
+    Attributes:
+        card: Card drawn; None in the view of anyone but the player drawing.
+    """
+
+    card: DevelopmentCard | None
+
+
+@dataclass(frozen=True, slots=True)
+class StolenCard(ChanceOutcome):
+    """The resource card stolen after `ActivateRobber` names a victim.
+
+    Attributes:
+        card: Card stolen; None in the view of anyone but the thief and the
+            victim.
+    """
+
+    card: Resource | None

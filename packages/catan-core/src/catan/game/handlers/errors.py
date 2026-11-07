@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 WAITING_FOR = {
     Phase.SETUP: "place a starting settlement and road first",
     Phase.PRODUCTION: "roll the dice first",
+    Phase.CHANCE: "waiting for chance to decide",
     Phase.DISCARD: "waiting for players to discard",
     Phase.ACTIVATE_ROBBER: "move the robber first",
     Phase.ACTION: "the dice have already been rolled",

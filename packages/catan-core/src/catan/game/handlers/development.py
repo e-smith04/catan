@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections import Counter
 from collections.abc import Iterator
+from fractions import Fraction
 from itertools import combinations_with_replacement
 from typing import TYPE_CHECKING, ClassVar
 
@@ -10,6 +11,8 @@ from catan.enums import DevelopmentCard, Resource
 from catan.game.actions import (
     Action,
     BuildDevelopmentCard,
+    ChanceOutcome,
+    DrawnCard,
     PlayInvention,
     PlayKnight,
     PlayMonopoly,
@@ -30,7 +33,11 @@ _PLAY_PHASES = (Phase.PRODUCTION, Phase.ACTION)
 
 
 class BuildDevelopmentCardHandler(Handler[BuildDevelopmentCard]):
-    """Build a development card, playable from the next turn."""
+    """Build a development card, playable from the next turn.
+
+    Chance decides the card: each card left in the deck is equally likely to be
+    drawn.
+    """
 
     def candidates(self, state: GameState) -> Iterator[BuildDevelopmentCard]:
         if state.phase is Phase.ACTION:
@@ -41,23 +48,28 @@ class BuildDevelopmentCardHandler(Handler[BuildDevelopmentCard]):
             state, action.player, state.rules.development_cards.cost
         ):
             return error
-        if not state.deck:
+        if not state.deck.total():
             return "the development deck is empty"
-        if action.card is not None and action.card not in state.deck:
-            return f"no {action.card} left in the deck"
         return None
 
-    def apply(
-        self, state: GameState, action: BuildDevelopmentCard
-    ) -> BuildDevelopmentCard:
+    def apply(self, state: GameState, action: BuildDevelopmentCard) -> None:
         pay(state, action.player, state.rules.development_cards.cost)
-        if action.card is None:
-            card = state.deck.pop()
-        else:
-            card = action.card
-            state.deck.remove(card)
-        state.player(action.player).new_development_cards[card] += 1
-        return BuildDevelopmentCard(action.player, card)
+        state.awaiting_chance = action
+        state.phase = Phase.CHANCE
+
+    def outcomes(self, state: GameState) -> Iterator[tuple[DrawnCard, Fraction]]:
+        left = state.deck.total()
+        for card, n in sorted(state.deck.items()):
+            if n:
+                yield DrawnCard(card), Fraction(n, left)
+
+    def resolve(self, state: GameState, outcome: ChanceOutcome) -> None:
+        assert isinstance(outcome, DrawnCard) and outcome.card is not None
+        assert isinstance(state.awaiting_chance, BuildDevelopmentCard)
+        state.deck[outcome.card] -= 1
+        buyer = state.player(state.awaiting_chance.player)
+        buyer.new_development_cards[outcome.card] += 1
+        state.phase = Phase.ACTION
 
 
 class PlayCardHandler[A: Action](Handler[A]):
@@ -80,13 +92,12 @@ class PlayCardHandler[A: Action](Handler[A]):
             return f"no playable {self.card} in hand"
         return None
 
-    def apply(self, state: GameState, action: A) -> A:
+    def apply(self, state: GameState, action: A) -> None:
         player = state.player(action.player)
         player.development_cards[self.card] -= 1
         player.played_development_cards[self.card] += 1
         state.development_card_played = True
         self.play(state, action)
-        return action
 
     @abstractmethod
     def play(self, state: GameState, action: A) -> None:

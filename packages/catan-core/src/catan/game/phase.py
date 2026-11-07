@@ -7,6 +7,7 @@ class Phase(StrEnum):
     Attributes:
         SETUP: Starting placements, a settlement then a road, in snake order.
         PRODUCTION: The current player to roll, or play a development card first.
+        CHANCE: Chance to decide the dice, a drawn card or a stolen card.
         DISCARD: Players holding more resource cards than the hand limit to
             discard after the robber roll.
         ACTIVATE_ROBBER: The current player to move the robber and steal.
@@ -20,6 +21,7 @@ class Phase(StrEnum):
 
     SETUP = "setup"
     PRODUCTION = "production"
+    CHANCE = "chance"
     DISCARD = "discard"
     ACTIVATE_ROBBER = "activate_robber"
     ACTION = "action"

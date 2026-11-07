@@ -19,6 +19,7 @@ from catan.game import (
     PlayMonopoly,
     PlayRoadBuilding,
     Roll,
+    TradeWithSupply,
 )
 from catan.game.handlers import (
     ActivateRobberHandler,
@@ -33,6 +34,7 @@ from catan.game.handlers import (
     PlayMonopolyHandler,
     PlayRoadBuildingHandler,
     RollHandler,
+    TradeWithSupplyHandler,
 )
 from catan.grid import Edge, Hex
 from catan.map import MapComponents, Port, Shape
@@ -148,6 +150,7 @@ BASE_HANDLERS: Mapping[type[Action], Handler[Any]] = MappingProxyType(
     {
         Roll: RollHandler(),
         EndTurn: EndTurnHandler(),
+        TradeWithSupply: TradeWithSupplyHandler(),
         BuildDevelopmentCard: BuildDevelopmentCardHandler(),
         PlayKnight: PlayKnightHandler(),
         PlayRoadBuilding: PlayRoadBuildingHandler(),

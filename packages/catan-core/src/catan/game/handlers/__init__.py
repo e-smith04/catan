@@ -13,6 +13,7 @@ from catan.game.handlers.development import (
 )
 from catan.game.handlers.handler import Handler
 from catan.game.handlers.robber import ActivateRobberHandler, DiscardHandler
+from catan.game.handlers.trade import TradeWithSupplyHandler, supply_ratio
 from catan.game.handlers.turn import EndTurnHandler, RollHandler
 
 __all__ = [
@@ -30,4 +31,6 @@ __all__ = [
     "PlayMonopolyHandler",
     "PlayRoadBuildingHandler",
     "RollHandler",
+    "TradeWithSupplyHandler",
+    "supply_ratio",
 ]

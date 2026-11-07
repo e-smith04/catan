@@ -159,6 +159,23 @@ class ActivateRobber(Action):
 
 
 @dataclass(frozen=True, slots=True)
+class TradeWithSupply(Action):
+    """Trade resource cards with the supply for one card of another resource.
+
+    The number given is the best ratio the player has: a 2:1 port for give,
+    a 3:1 port, or the general trade.
+
+    Attributes:
+        player: Player trading.
+        give: Resource given to the supply.
+        take: Resource taken from the supply; must differ from give.
+    """
+
+    give: Resource
+    take: Resource
+
+
+@dataclass(frozen=True, slots=True)
 class EndTurn(Action):
     """Pass the turn to the next player.
 

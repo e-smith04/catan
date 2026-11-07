@@ -12,6 +12,7 @@ from catan.game.actions import (
     PlayMonopoly,
     PlayRoadBuilding,
     Roll,
+    TradeWithSupply,
 )
 from catan.game.game import Game, IllegalActionError
 from catan.game.handlers import Handler
@@ -39,4 +40,5 @@ __all__ = [
     "PlayRoadBuilding",
     "Player",
     "Roll",
+    "TradeWithSupply",
 ]

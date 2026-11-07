@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from catan.board import RobberStart
+from catan.board import Board, RobberStart
 from catan.game import Action, Handler
-from catan.map import MapComponents
+from catan.map import Map, MapComponents
 from catan.rules import Rules
 
 
@@ -40,3 +40,8 @@ class Variant:
         if self.robber_start is not None:
             self.robber_start.check(self.map_components)
         object.__setattr__(self, "handlers", MappingProxyType(dict(self.handlers)))
+
+    def starting_board(self, map: Map) -> Board:
+        """Return an empty board on map, with the robber where it starts."""
+        start = self.robber_start
+        return Board(map, None if start is None else start(map))

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
@@ -13,7 +13,7 @@ from catan.game.phase import Phase
 from catan.game.player import Player
 from catan.game.state import GameState
 from catan.game.view import PlayerView, player_view
-from catan.map import setup_map
+from catan.map import Map, setup_map
 
 if TYPE_CHECKING:
     from catan.variants import Variant
@@ -55,8 +55,8 @@ class Game:
         variant: Variant,
         board: Board,
         players: Sequence[Player],
-        rng: random.Random | None = None,
         *,
+        chance_seed: int | None = None,
         auto_chance: bool = True,
     ) -> None:
         """Set up a game at the start of the starting placements.
@@ -65,7 +65,9 @@ class Game:
             variant: Map pieces, rules and handlers to play by.
             board: Board to play on, normally empty.
             players: Players in turn order; the first places first.
-            rng: Source of the seed for the chance outcomes the game samples.
+            chance_seed: Seed for the chance outcomes the game samples; see
+                `GameState.chance_seed`. If None, an unpredictable one is made.
+                Keep it secret: it foretells every roll and card.
             auto_chance: Whether to sample and apply chance outcomes as soon
                 as they're due; otherwise they wait to be applied.
 
@@ -89,7 +91,9 @@ class Game:
             variant=variant,
             board=board,
             players=tuple(players),
-            chance_seed=(rng or random.Random()).getrandbits(128),
+            chance_seed=(
+                random.Random().getrandbits(128) if chance_seed is None else chance_seed
+            ),
             supply=Counter(rules.supply),
             deck=Counter(rules.development_cards.deck),
         )
@@ -128,10 +132,81 @@ class Game:
         map = setup_map(
             variant.map_components, rng, shuffle_frame=shuffle_frame, balanced=balanced
         )
-        start = variant.robber_start
-        robber = None if start is None else start(map)
-        players = [Player(c) for c in colors]
-        return cls(variant, Board(map, robber), players, rng, auto_chance=auto_chance)
+        return cls(
+            variant,
+            variant.starting_board(map),
+            [Player(c) for c in colors],
+            chance_seed=rng.getrandbits(128),
+            auto_chance=auto_chance,
+        )
+
+    @classmethod
+    def replay(
+        cls,
+        variant: Variant,
+        map: Map,
+        colors: Sequence[Color],
+        log: Iterable[Action | ChanceOutcome],
+        *,
+        chance_seed: int | None = None,
+        auto_chance: bool = True,
+    ) -> Game:
+        """Rebuild a game from how it started and its log.
+
+        With chance_seed, chance is drawn from the seed's streams just as the
+        game drew it, so the log may leave chance outcomes out, and any it has
+        are checked against those draws. The rebuilt game then carries on
+        exactly as the original would have: storing a game's map, seating,
+        chance_seed and actions is enough to resume it.
+
+        Without chance_seed, every chance outcome must be in the log, as when
+        they came from real dice; the rebuilt game draws any later ones with
+        a new seed.
+
+        Args:
+            variant: Map pieces, rules and handlers the game was played by.
+            map: Map the game was played on.
+            colors: Players' colors in turn order, the first player first.
+            log: The game's full log, or just its actions with chance_seed; not
+                a player's view of it, which hides cards.
+            chance_seed: The original game's `GameState.chance_seed`.
+            auto_chance: Whether the rebuilt game samples chance outcomes as
+                soon as they're due from then on.
+
+        Raises:
+            ValueError: If the log breaks the rules, or has a chance outcome
+                that isn't what chance_seed draws.
+        """
+        game = cls(
+            variant,
+            variant.starting_board(map),
+            [Player(c) for c in colors],
+            chance_seed=chance_seed,
+            auto_chance=False,
+        )
+        moves = list(log)
+        for i, move in enumerate(moves):
+            if isinstance(move, ChanceOutcome) and chance_seed is not None:
+                drawn = game.sample_chance()
+                if drawn != move:
+                    raise ValueError(
+                        f"move {i} is {move}, but chance_seed draws {drawn}"
+                    )
+            try:
+                game.apply(move)
+            except IllegalActionError as error:
+                raise ValueError(
+                    f"move {i}, {move}, can't be replayed: {error}"
+                ) from error
+            next_move = moves[i + 1] if i + 1 < len(moves) else None
+            if (
+                chance_seed is not None
+                and game.state.phase is Phase.CHANCE
+                and not isinstance(next_move, ChanceOutcome)
+            ):
+                game.apply(game.sample_chance())
+        game.auto_chance = auto_chance
+        return game
 
     def legal_actions[A: Action = Action](
         self, player: Color | None = None, *, action_type: type[A] | None = None

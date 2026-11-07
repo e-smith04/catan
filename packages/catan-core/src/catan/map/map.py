@@ -21,16 +21,14 @@ class Port:
 
     Attributes:
         edge: Edge between the port's frame hex and the hex it serves.
-        resource: Resource traded 2:1, or None for a generic 3:1 port.
+        ratio: Cards given to the supply for one in return, as printed on the
+            port: 3 for a 3:1 port.
+        resource: Resource that must be given, or None if any one resource may.
     """
 
     edge: Edge
+    ratio: int
     resource: Resource | None = None
-
-    @property
-    def ratio(self) -> int:
-        """Return how many cards are given for one in return."""
-        return 3 if self.resource is None else 2
 
 
 class Map:

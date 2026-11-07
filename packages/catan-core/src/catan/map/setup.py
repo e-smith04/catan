@@ -1,4 +1,5 @@
 import random
+from dataclasses import replace
 
 from catan.grid import Direction, Hex
 from catan.map.components import NO_DISC_HEX_TYPES, MapComponents
@@ -106,7 +107,7 @@ def _shuffle_frame(
     # rotated by k sixths of a turn.
     order = rng.sample(range(len(pieces)), len(pieces))
     return [
-        Port(port.edge.rotated(side - source), port.resource)
+        replace(port, edge=port.edge.rotated(side - source))
         for side, source in enumerate(order)
         for port in pieces[source]
     ]

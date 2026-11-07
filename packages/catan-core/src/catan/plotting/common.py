@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from enum import IntEnum
 
 from matplotlib.axes import Axes
 from matplotlib.patches import Polygon
@@ -10,10 +11,21 @@ from catan.map import Shape
 from catan.plotting import colors
 
 # Drawing shared by the plots, each of which draws on top of the one before:
-# a map on its shape, and later a board on its map. Colors are in `colors`.
+# a map on its shape, and a board on its map. Colors are in `colors`.
 
-# Layers, bottom to top.
-HEX_LAYER, PORT_LINE_LAYER, TOKEN_LAYER, TEXT_LAYER = 1, 2, 3, 4
+
+class Layer(IntEnum):
+    """Drawing order, bottom to top; matplotlib draws higher zorders on top."""
+
+    HEX = 1
+    PORT_LINE = 2
+    TOKEN = 3
+    TEXT = 4
+    # Pieces sit above everything printed on the map.
+    ROAD = 5
+    BUILDING = 6
+    ROBBER = 7
+
 
 # Inches per hex radius when a plot makes its own figure.
 _INCHES_PER_UNIT = 0.5
@@ -71,7 +83,7 @@ def hexagon(hex: Hex, fill: RGBColorType, ink: RGBColorType, width: float) -> Po
         edgecolor=ink,
         linewidth=width,
         joinstyle="round",
-        zorder=HEX_LAYER,
+        zorder=Layer.HEX,
     )
 
 
@@ -94,7 +106,7 @@ def text(
         fontweight="bold" if bold else "normal",
         ha="center",
         va="center",
-        zorder=TEXT_LAYER,
+        zorder=Layer.TEXT,
     )
 
 

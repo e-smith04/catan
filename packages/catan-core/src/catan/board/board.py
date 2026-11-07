@@ -1,10 +1,16 @@
+from __future__ import annotations
+
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from catan.enums import BuildingType, Color
 from catan.grid import Edge, Hex, Vertex
 from catan.map import Map, Port
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +195,20 @@ class Board:
         return max(
             (walk(v, frozenset()) for e in roads for v in e.vertices()), default=0
         )
+
+    def plot(self, ax: Axes | None = None, *, labels: bool = True) -> Axes:
+        """Draw this board with matplotlib.
+
+        Args:
+            ax: Axes to draw on. If None, a new figure sized to the board is made.
+            labels: Whether to print each hex's q,r coordinates.
+
+        Returns:
+            The axes drawn on.
+        """
+        from catan.plotting import plot_board
+
+        return plot_board(self, ax, labels=labels)
 
     def _reaches(self, edge: Edge, color: Color) -> bool:
         """Return whether edge touches color's network at either end."""

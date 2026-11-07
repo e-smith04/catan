@@ -62,6 +62,8 @@ class PlayerView:
         deck_size: Development cards left in the deck.
         phase: What the game is waiting for.
         current_player: Player whose turn it is, or who places next in setup.
+        waiting_for: Players the game is waiting on, in turn order; see
+            `GameState.waiting_for`.
         setup_vertex: The starting settlement still waiting for its road.
         must_discard: Cards each player still owes after the robber roll.
         free_roads: Free roads left to build from a Road Building card.
@@ -88,6 +90,7 @@ class PlayerView:
     deck_size: int
     phase: Phase
     current_player: Color
+    waiting_for: tuple[Color, ...]
     setup_vertex: Vertex | None
     must_discard: Mapping[Color, int]
     free_roads: int
@@ -136,6 +139,7 @@ def player_view(state: GameState, color: Color) -> PlayerView:
         deck_size=len(state.deck),
         phase=state.phase,
         current_player=state.current_player.color,
+        waiting_for=state.waiting_for(),
         setup_vertex=state.setup_vertex,
         must_discard=MappingProxyType(dict(state.must_discard)),
         free_roads=state.free_roads,

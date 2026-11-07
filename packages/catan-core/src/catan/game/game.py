@@ -110,9 +110,11 @@ class Game:
         return cls(variant, Board(map, robber), [Player(c) for c in colors], rng)
 
     def legal_actions(self) -> list[Action]:
-        """Return every action that may be applied now, in a stable order.
+        """Return the actions that may be applied now, in a stable order.
 
-        Random outcomes are left unset, so each choice appears once.
+        Random outcomes are left unset, so each choice appears once. Kinds of
+        action with too many choices to list, such as trade offers, are left
+        out; build those directly and check them with `is_legal`.
         """
         state = self.state
         return [

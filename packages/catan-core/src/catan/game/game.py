@@ -110,20 +110,42 @@ class Game:
         robber = None if start is None else start(map)
         return cls(variant, Board(map, robber), [Player(c) for c in colors], rng)
 
-    def legal_actions(self) -> list[Action]:
+    def legal_actions[A: Action = Action](
+        self, player: Color | None = None, *, action_type: type[A] | None = None
+    ) -> list[A]:
         """Return the actions that may be applied now, in a stable order.
 
         Random outcomes are left unset, so each choice appears once. Kinds of
         action with too many choices to list, such as trade offers, are left
         out; build those directly and check them with `is_legal`.
+
+        Only send a player their own actions: others' can reveal hidden
+        cards, as discards are built from the hand.
+
+        Args:
+            player: Only this player's actions; None for everyone's.
+            action_type: Only actions of this type or its subclasses, such as
+                `BuildRoad`; None for every type. Only the matching types'
+                handlers are checked.
+
+        Returns:
+            The actions, typed as a list of action_type when it's given, or of
+            `Action` when it isn't.
         """
         state = self.state
-        return [
-            action
-            for handler in state.variant.handlers.values()
-            for action in handler.candidates(state)
-            if self._error(action) is None
-        ]
+        handlers = state.variant.handlers
+        if action_type is not None:
+            handlers = {t: h for t, h in handlers.items() if issubclass(t, action_type)}
+        current = state.current_player.color
+        actions: list[A] = []
+        for handler in handlers.values():
+            # Only the current player takes most kinds of action.
+            if player not in (None, current) and not handler.anyone_may_act:
+                continue
+            for action in handler.candidates(state):
+                if player in (None, action.player) and self._error(action) is None:
+                    actions.append(action)
+        return actions
 
     def is_legal(self, action: Action) -> bool:
         """Return whether action may be applied now."""

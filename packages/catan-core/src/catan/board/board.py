@@ -196,6 +196,16 @@ class Board:
             (walk(v, frozenset()) for e in roads for v in e.vertices()), default=0
         )
 
+    def copy(self) -> Board:
+        """Return a board with the same pieces, which can change independently.
+
+        The map is shared rather than copied, as it never changes.
+        """
+        board = Board(self._map, self._robber)
+        board._buildings = dict(self._buildings)
+        board._roads = dict(self._roads)
+        return board
+
     def plot(self, ax: Axes | None = None, *, labels: bool = True) -> Axes:
         """Draw this board with matplotlib.
 

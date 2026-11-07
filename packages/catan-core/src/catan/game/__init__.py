@@ -24,6 +24,7 @@ from catan.game.handlers import Handler
 from catan.game.phase import Phase
 from catan.game.player import Player
 from catan.game.state import GameState
+from catan.game.view import PlayerView, PublicPlayer
 
 __all__ = [
     "AcceptTrade",
@@ -48,6 +49,8 @@ __all__ = [
     "PlayMonopoly",
     "PlayRoadBuilding",
     "Player",
+    "PlayerView",
+    "PublicPlayer",
     "Roll",
     "TradeWithSupply",
     "WithdrawTrade",

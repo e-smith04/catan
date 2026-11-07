@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from catan.board import Board
 from catan.enums import BuildingType, Color, DevelopmentCard, Resource
-from catan.game.actions import Action
+from catan.game.actions import Action, OfferTrade
 from catan.game.phase import Phase
 from catan.game.player import Player
 from catan.grid import Vertex
@@ -38,6 +38,9 @@ class GameState:
         resume_phase: Phase to return to after moving the robber or building
             free roads.
         must_discard: Cards each player still owes after the robber roll.
+        trade_offer: The current player's open trade offer, if any.
+        trade_responses: Whether each player who has answered the open trade
+            offer accepted it.
         free_roads: Free roads left to build from a Road Building card.
         development_card_played: Whether a development card has been played
             this turn.
@@ -58,6 +61,8 @@ class GameState:
     setup_vertex: Vertex | None = None
     resume_phase: Phase = Phase.ACTION
     must_discard: dict[Color, int] = field(default_factory=dict)
+    trade_offer: OfferTrade | None = None
+    trade_responses: dict[Color, bool] = field(default_factory=dict)
     free_roads: int = 0
     development_card_played: bool = False
     longest_route_holder: Color | None = None

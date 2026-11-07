@@ -15,6 +15,7 @@ WAITING_FOR = {
     Phase.DISCARD: "waiting for players to discard",
     Phase.ACTIVATE_ROBBER: "move the robber first",
     Phase.ACTION: "the dice have already been rolled",
+    Phase.TRADE: "answer or withdraw the trade offer first",
     Phase.ROAD_BUILDING: "build the free roads first",
     Phase.GAME_OVER: "the game is over",
 }

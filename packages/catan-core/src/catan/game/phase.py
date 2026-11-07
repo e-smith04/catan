@@ -12,6 +12,8 @@ class Phase(StrEnum):
         ACTIVATE_ROBBER: The current player to move the robber and steal.
         ACTION: The current player to trade, build, play a development card
             or end the turn.
+        TRADE: The other players to answer the current player's trade offer,
+            and the current player to confirm it or withdraw it.
         ROAD_BUILDING: The current player to build free roads.
         GAME_OVER: Nothing; someone has won.
     """
@@ -21,5 +23,6 @@ class Phase(StrEnum):
     DISCARD = "discard"
     ACTIVATE_ROBBER = "activate_robber"
     ACTION = "action"
+    TRADE = "trade"
     ROAD_BUILDING = "road_building"
     GAME_OVER = "game_over"

@@ -176,6 +176,67 @@ class TradeWithSupply(Action):
 
 
 @dataclass(frozen=True, slots=True)
+class OfferTrade(Action):
+    """Offer the other players a trade of resource cards.
+
+    Only the current player may offer, in the Action phase. The others then
+    accept or decline, and the offer stays open until the current player
+    confirms it with someone who accepted or withdraws it.
+
+    Attributes:
+        player: Player offering.
+        give: Resource cards offered, one entry per card, sorted.
+        take: Resource cards asked for in return, one entry per card, sorted.
+    """
+
+    give: tuple[Resource, ...]
+    take: tuple[Resource, ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "give", tuple(sorted(self.give)))
+        object.__setattr__(self, "take", tuple(sorted(self.take)))
+
+
+@dataclass(frozen=True, slots=True)
+class AcceptTrade(Action):
+    """Accept the open trade offer as it stands.
+
+    Attributes:
+        player: Player accepting; must hold the cards asked for.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class DeclineTrade(Action):
+    """Decline the open trade offer.
+
+    Attributes:
+        player: Player declining.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class ConfirmTrade(Action):
+    """Carry out the open trade offer with a player who accepted it.
+
+    Attributes:
+        player: Player who made the offer.
+        partner: Player who accepted, to trade with.
+    """
+
+    partner: Color
+
+
+@dataclass(frozen=True, slots=True)
+class WithdrawTrade(Action):
+    """Withdraw the open trade offer without trading.
+
+    Attributes:
+        player: Player who made the offer.
+    """
+
+
+@dataclass(frozen=True, slots=True)
 class EndTurn(Action):
     """Pass the turn to the next player.
 

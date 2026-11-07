@@ -26,10 +26,11 @@ class Handler[A: Action](ABC):
 
     @abstractmethod
     def candidates(self, state: GameState) -> Iterable[A]:
-        """Return every action of this kind worth checking now.
+        """Return the actions of this kind worth checking now.
 
         Each must still pass `error` to be legal. Random outcomes are left
-        unset, so each choice appears once.
+        unset, so each choice appears once. A kind with too many choices to
+        list, such as a trade offer, may return none.
         """
 
     @abstractmethod

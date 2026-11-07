@@ -11,6 +11,7 @@ from catan.game.actions import Action
 from catan.game.phase import Phase
 from catan.game.player import Player
 from catan.game.state import GameState
+from catan.game.view import PlayerView, player_view
 from catan.map import setup_map
 
 if TYPE_CHECKING:
@@ -127,6 +128,16 @@ class Game:
     def is_legal(self, action: Action) -> bool:
         """Return whether action may be applied now."""
         return self._error(action) is None
+
+    def view(self, color: Color) -> PlayerView:
+        """Return what color can know about the game now.
+
+        That is everything public, plus their own cards; see `PlayerView`.
+
+        Raises:
+            KeyError: If no one is playing color.
+        """
+        return player_view(self.state, color)
 
     def apply(self, action: Action) -> Action:
         """Carry out action, then check for a winner.

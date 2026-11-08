@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 [manifest]
 members = [
     "catan",
+    "catan-ai",
     "catan-core",
 ]
 
@@ -31,6 +32,7 @@ name = "catan"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "catan-ai" },
     { name = "catan-core" },
 ]
 
@@ -43,7 +45,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "catan-core", editable = "packages/catan-core" }]
+requires-dist = [
+    { name = "catan-ai", editable = "packages/catan-ai" },
+    { name = "catan-core", editable = "packages/catan-core" },
+]
 
 [package.metadata.requires-dev]
 dev = [
@@ -52,6 +57,17 @@ dev = [
     { name = "ruff", specifier = ">=0.17.3" },
     { name = "ty", specifier = ">=0.0.98" },
 ]
+
+[[package]]
+name = "catan-ai"
+version = "0.1.0"
+source = { editable = "packages/catan-ai" }
+dependencies = [
+    { name = "catan-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "catan-core", editable = "packages/catan-core" }]
 
 [[package]]
 name = "catan-core"

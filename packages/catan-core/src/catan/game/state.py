@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from catan.board import Board
@@ -98,6 +98,28 @@ class GameState:
         if self.phase is Phase.SETUP:
             return self.player(self.setup_order[self.current_index])
         return self.players[self.current_index]
+
+    def copy(self) -> GameState:
+        """Return a state that can change independently of this one.
+
+        Everything that changes is copied, including where each chance stream
+        has got to; the variant and the map never change, so they're shared.
+        """
+        rngs = {}
+        for name, rng in self.chance_rngs.items():
+            rngs[name] = random.Random()
+            rngs[name].setstate(rng.getstate())
+        return replace(
+            self,
+            board=self.board.copy(),
+            players=tuple(p.copy() for p in self.players),
+            supply=Counter(self.supply),
+            deck=Counter(self.deck),
+            must_discard=dict(self.must_discard),
+            trade_responses=dict(self.trade_responses),
+            log=list(self.log),
+            chance_rngs=rngs,
+        )
 
     def chance_rng(self, action_type: type[Action]) -> random.Random:
         """Return the random stream for the chance that finishes action_type.

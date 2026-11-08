@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from catan.enums import Color, DevelopmentCard, Resource
 
@@ -48,6 +50,16 @@ class Player:
         """Return the victory points from unrevealed cards, new or old."""
         card = DevelopmentCard.VICTORY_POINT
         return self.development_cards[card] + self.new_development_cards[card]
+
+    def copy(self) -> Player:
+        """Return a player holding the same cards, which can change independently."""
+        return replace(
+            self,
+            hand=Counter(self.hand),
+            development_cards=Counter(self.development_cards),
+            new_development_cards=Counter(self.new_development_cards),
+            played_development_cards=Counter(self.played_development_cards),
+        )
 
     def can_afford(self, cost: Mapping[Resource, int]) -> bool:
         """Return whether hand covers cost."""

@@ -3,6 +3,7 @@ name = "catan"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "catan-ai",
     "catan-core",
 ]
 
@@ -13,6 +14,7 @@ package = false
 members = ["packages/*"]
 
 [tool.uv.sources]
+catan-ai = { workspace = true }
 catan-core = { workspace = true }
 
 [dependency-groups]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import random
 from collections import Counter
 from collections.abc import Iterable, Sequence
@@ -288,6 +289,17 @@ class Game:
             KeyError: If no one is playing color.
         """
         return player_view(self.state, color)
+
+    def copy(self) -> Game:
+        """Return a game in the same state, which can be played independently.
+
+        The copy draws the same chance outcomes the original would, so playing
+        it on reveals the original's future rolls and cards. To explore other
+        chances, apply outcomes from `chance_outcomes` yourself.
+        """
+        game = copy.copy(self)
+        game.state = self.state.copy()
+        return game
 
     def apply(self, move: Action | ChanceOutcome) -> None:
         """Carry out an action or chance outcome, then check for a winner.
